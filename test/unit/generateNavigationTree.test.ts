@@ -111,6 +111,27 @@ describe('generateNavigationTree', () => {
     ])
   })
 
+  it.each([false, true])('omits the index child without dropping page metadata, child first: %s', async (childFirst) => {
+    const index = { title: 'Guide landing page', path: '/guide', stem: 'guide/index' }
+    const child = { title: 'First topic', path: '/guide/first', stem: 'guide/first' }
+    const home = { title: 'Home', path: '/', stem: 'index' }
+    const tree = await generateNavigationTree(queryInOrder([
+      home,
+      ...(childFirst ? [child, index] : [index, child]),
+    ]), [], { indexAsChild: false })
+
+    expect(tree).toHaveLength(2)
+    expect(tree[0]).toMatchObject({ title: 'Home', path: '/' })
+    expect(tree[0]?.children).toBeUndefined()
+    expect(tree[1]).toMatchObject({
+      title: 'Guide landing page',
+      stem: 'guide/index',
+      path: '/guide',
+    })
+    expect(tree[1]?.page).toBeUndefined()
+    expect(tree[1]?.children?.map(item => item.path)).toEqual(['/guide/first'])
+  })
+
   it('should generate a basic navigation tree', async () => {
     const items = [
       {

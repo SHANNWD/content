@@ -1,11 +1,11 @@
 import { pascalCase } from 'scule'
 import { pick } from './utils'
-import type { ContentNavigationItem, PageCollectionItemBase, CollectionQueryBuilder } from '@nuxt/content'
+import type { ContentNavigationItem, PageCollectionItemBase, CollectionQueryBuilder, CollectionNavigationOptions } from '@nuxt/content'
 
 /**
  * Create NavItem array to be consumed from runtime plugin.
  */
-export async function generateNavigationTree<T extends PageCollectionItemBase>(queryBuilder: CollectionQueryBuilder<T>, extraFields: Array<keyof T> = []) {
+export async function generateNavigationTree<T extends PageCollectionItemBase>(queryBuilder: CollectionQueryBuilder<T>, extraFields: Array<keyof T> = [], options: CollectionNavigationOptions = {}) {
   // @ts-expect-error -- internal
   const params = queryBuilder.__params
   if (!params?.orderBy?.length) {
@@ -99,7 +99,7 @@ export async function generateNavigationTree<T extends PageCollectionItemBase>(q
         }
 
         // Skip root `index.md` as it has to be pushed as a page
-        if (content.path !== '/') {
+        if (content.path !== '/' && options.indexAsChild !== false) {
           const indexItem = getNavItem(content)
           navItem.children!.push(indexItem)
         }
@@ -119,6 +119,7 @@ export async function generateNavigationTree<T extends PageCollectionItemBase>(q
         const existed = isIndex && nav.find(item => item.path === navItem.path && item.page === false)
         if (isIndex && existed) {
           Object.assign(existed, {
+            ...(options.indexAsChild === false ? navItem : {}),
             page: undefined,
             children: [
               ...(navItem.children || []),
